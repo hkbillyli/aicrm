@@ -19,4 +19,10 @@ export const config = {
   uploadDir: path.resolve(process.env.UPLOAD_DIR || "./uploads"),
   clientOrigin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
   nodeEnv: process.env.NODE_ENV || "development",
+  // Secure cookies by default in production; set COOKIE_SECURE=false when
+  // serving over plain HTTP (e.g. local testing without TLS).
+  cookieSecure:
+    process.env.COOKIE_SECURE !== undefined
+      ? process.env.COOKIE_SECURE === "true"
+      : (process.env.NODE_ENV || "development") === "production",
 };

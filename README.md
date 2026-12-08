@@ -173,11 +173,49 @@ Settings → **Backup & Restore**:
 The archive format is versioned (`app: "contact-crm"`, `version: 1`) and
 validated with zod on import; image paths are sanitized against traversal.
 
+## Production Deployment (Docker)
+
+The repo ships a self-contained production stack (`docker-compose.prod.yml`):
+PostgreSQL + the compiled API + an nginx container that serves the built SPA
+and proxies `/api` to it. Migrations run automatically on API start.
+
+```bash
+# 1. create secrets (edit the generated values)
+cp .env.production.example .env
+
+# 2. build the images and start everything
+docker compose -f docker-compose.prod.yml up -d --build
+
+# 3. open http://<host>:80/  (or whatever WEB_PORT you set)
+```
+
+Useful commands:
+
+```bash
+docker compose -f docker-compose.prod.yml logs -f api   # API logs
+docker compose -f docker-compose.prod.yml down          # stop (data kept in volumes)
+docker compose -f docker-compose.prod.yml down -v       # stop and delete all data
+```
+
+Notes:
+
+- The stack uses its own compose project name (`crm-prod`), so it can run
+  side-by-side with the dev stack without collisions.
+- The database is **not** published to the host; only `web` exposes a port
+  (`WEB_PORT`, default 80). Namecard images live in the `crm_prod_uploads`
+  volume and database data in `crm_prod_pgdata`.
+- Behind HTTPS set `COOKIE_SECURE=true` (the default) and `CLIENT_ORIGIN` to
+  your public URL. For plain-HTTP testing set `COOKIE_SECURE=false`, otherwise
+  browsers refuse the session cookie.
+- To move existing data in, export a backup from the dev app (Settings →
+  Export) and import it after the production stack is up.
+
 ## Production Notes
 
 - Serve the built client (`client/dist`) from the same origin as the API, or set
   `CLIENT_ORIGIN` and use `sameSite=none` cookies for cross-origin deployments.
-- Set `NODE_ENV=production` (enables `secure` cookies), put the app behind HTTPS,
-  and use a process manager (pm2/systemd).
+- Set `NODE_ENV=production` (enables `secure` cookies unless `COOKIE_SECURE`
+  overrides), put the app behind HTTPS, and use a process manager when running
+  without Docker (pm2/systemd).
 - `ENCRYPTION_KEY` and `JWT_SECRET` must be kept secret; rotating `ENCRYPTION_KEY`
   invalidates stored LLM API keys (users must re-enter them).
