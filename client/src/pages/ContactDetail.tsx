@@ -49,6 +49,36 @@ function Field({ label, value }: { label: string; value?: string }) {
   );
 }
 
+/** Contact name as a heading with its own copy button. */
+function NameHeading({ name }: { name: string }) {
+  const { t } = useTranslation();
+  const [done, setDone] = useState(false);
+  return (
+    <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+      <span className="truncate">{name}</span>
+      <button
+        type="button"
+        title={t("common.copy")}
+        onClick={async () => {
+          if (await copyText(name)) {
+            setDone(true);
+            setTimeout(() => setDone(false), 1500);
+          }
+        }}
+        className={`shrink-0 transition-colors ${
+          done ? "text-emerald-500" : "text-slate-300 hover:text-indigo-600"
+        }`}
+      >
+        {done ? (
+          <CheckIcon className="h-5 w-5" />
+        ) : (
+          <CopyIcon className="h-5 w-5" />
+        )}
+      </button>
+    </h1>
+  );
+}
+
 export default function ContactDetail() {
   const { id } = useParams<{ id: string }>();
   const { t, i18n } = useTranslation();
@@ -211,7 +241,7 @@ export default function ContactDetail() {
       <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
         <div className="mb-5 flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="truncate text-2xl font-semibold tracking-tight">{contact.name}</h1>
+            <NameHeading name={contact.name} />
             {contact.tags.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {contact.tags.map((tag) => (
