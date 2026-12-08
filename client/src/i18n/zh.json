@@ -45,6 +45,8 @@
     "allTags": "全部",
     "filterByTag": "按此标签筛选联系人",
     "whatsapp": "WhatsApp",
+    "copied": "已复制到剪贴板",
+    "copyAll": "复制全部",
     "source": "来源",
     "sourceManual": "手动创建",
     "sourceNamecard": "名片识别",
@@ -159,6 +161,7 @@
     "cancel": "取消",
     "delete": "删除",
     "back": "返回",
+    "copy": "复制",
     "language": "语言",
     "optional": "可选",
     "required": "必填"

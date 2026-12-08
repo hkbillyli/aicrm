@@ -45,6 +45,8 @@
     "allTags": "All",
     "filterByTag": "Filter contacts by this tag",
     "whatsapp": "WhatsApp",
+    "copied": "Copied to clipboard",
+    "copyAll": "Copy all",
     "source": "Source",
     "sourceManual": "Manual",
     "sourceNamecard": "Namecard",
@@ -159,6 +161,7 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "back": "Back",
+    "copy": "Copy",
     "language": "Language",
     "optional": "optional",
     "required": "required"

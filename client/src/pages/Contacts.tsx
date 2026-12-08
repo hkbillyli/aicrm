@@ -3,10 +3,69 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { listContacts, listTags } from "../api/contacts";
-import { PlusIcon, Spinner, UsersIcon } from "../components/icons";
+import { getSettings } from "../api/settings";
+import { useToast } from "../context/ToastContext";
+import { CheckIcon, CopyIcon, PlusIcon, Spinner, UsersIcon } from "../components/icons";
+import { copyText } from "../lib/clipboard";
+import { contactToText, customFieldLabels } from "../lib/contactText";
 import type { Contact } from "../types";
 
 const PAGE_SIZE = 20;
+
+/** Copies every parameter of a contact as readable text. */
+function CopyContactButton({ contact }: { contact: Contact }) {
+  const { t, i18n } = useTranslation();
+  const toast = useToast();
+  const { data: settingsData } = useQuery({
+    queryKey: ["settings"],
+    queryFn: getSettings,
+  });
+  const [done, setDone] = useState(false);
+  const isZh = !!i18n.resolvedLanguage?.startsWith("zh");
+
+  return (
+    <button
+      type="button"
+      title={t("contacts.copyAll")}
+      onClick={async (e) => {
+        // The button may sit inside a <Link> — don't navigate.
+        e.preventDefault();
+        e.stopPropagation();
+        const ok = await copyText(
+          contactToText(
+            contact,
+            {
+              title: t("contacts.title"),
+              company: t("contacts.company"),
+              email: t("contacts.email"),
+              phone: t("contacts.phone"),
+              mobile: t("contacts.mobile"),
+              address: t("contacts.address"),
+              website: t("contacts.website"),
+              notes: t("contacts.notes"),
+              tags: t("contacts.tags"),
+            },
+            customFieldLabels(settingsData?.settings.fields, isZh)
+          )
+        );
+        if (ok) {
+          setDone(true);
+          setTimeout(() => setDone(false), 1500);
+          toast.success(t("contacts.copied"));
+        } else {
+          toast.error("Copy failed");
+        }
+      }}
+      className={`shrink-0 rounded-md p-1.5 transition-colors ${
+        done
+          ? "text-emerald-500"
+          : "text-slate-300 hover:bg-indigo-50 hover:text-indigo-600"
+      }`}
+    >
+      {done ? <CheckIcon className="h-4 w-4" /> : <CopyIcon className="h-4 w-4" />}
+    </button>
+  );
+}
 
 function TagChip({
   tag,
@@ -67,11 +126,14 @@ function ContactCards({
                   <p className="truncate text-sm text-slate-500">{c.company}</p>
                 )}
               </div>
-              {c.source === "namecard" && (
-                <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-600">
-                  {t("contacts.sourceNamecard")}
-                </span>
-              )}
+              <span className="flex shrink-0 items-center gap-1">
+                {c.source === "namecard" && (
+                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-600">
+                    {t("contacts.sourceNamecard")}
+                  </span>
+                )}
+                <CopyContactButton contact={c} />
+              </span>
             </div>
             {(c.title || c.email || c.phone || c.mobile) && (
               <div className="mt-2 space-y-0.5 text-sm text-slate-600">
@@ -121,6 +183,7 @@ function ContactTable({
             <th className="px-4 py-3 font-medium">{t("contacts.title")}</th>
             <th className="px-4 py-3 font-medium">{t("contacts.email")}</th>
             <th className="px-4 py-3 font-medium">{t("contacts.phone")}</th>
+            <th className="w-10 px-2 py-3" aria-hidden="true" />
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -148,6 +211,9 @@ function ContactTable({
               <td className="max-w-52 truncate px-4 py-3 text-slate-600">{c.email || "—"}</td>
               <td className="max-w-40 truncate px-4 py-3 text-slate-600">
                 {c.mobile || c.phone || "—"}
+              </td>
+              <td className="px-2 py-3 text-right">
+                <CopyContactButton contact={c} />
               </td>
             </tr>
           ))}

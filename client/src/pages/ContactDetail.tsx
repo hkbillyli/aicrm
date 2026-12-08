@@ -7,7 +7,9 @@ import { getSettings } from "../api/settings";
 import { namecardImageUrl } from "../api/namecards";
 import { ApiError } from "../api/client";
 import { useToast } from "../context/ToastContext";
-import { Spinner, TrashIcon, WhatsAppIcon } from "../components/icons";
+import { CheckIcon, CopyIcon, Spinner, TrashIcon, WhatsAppIcon } from "../components/icons";
+import { copyText } from "../lib/clipboard";
+import { contactToText } from "../lib/contactText";
 
 /** Normalize a phone number for wa.me: digits only, drop international "00" prefix. */
 function whatsappNumber(raw: string): string {
@@ -15,11 +17,34 @@ function whatsappNumber(raw: string): string {
 }
 
 function Field({ label, value }: { label: string; value?: string }) {
+  const { t } = useTranslation();
+  const [done, setDone] = useState(false);
   if (!value) return null;
   return (
     <div>
       <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</dt>
-      <dd className="mt-0.5 text-sm text-slate-800 break-words whitespace-pre-wrap">{value}</dd>
+      <dd className="mt-0.5 flex items-start gap-1.5">
+        <span className="text-sm text-slate-800 break-words whitespace-pre-wrap">{value}</span>
+        <button
+          type="button"
+          title={t("common.copy")}
+          onClick={async () => {
+            if (await copyText(value)) {
+              setDone(true);
+              setTimeout(() => setDone(false), 1500);
+            }
+          }}
+          className={`mt-0.5 shrink-0 transition-colors ${
+            done ? "text-emerald-500" : "text-slate-300 hover:text-indigo-600"
+          }`}
+        >
+          {done ? (
+            <CheckIcon className="h-3.5 w-3.5" />
+          ) : (
+            <CopyIcon className="h-3.5 w-3.5" />
+          )}
+        </button>
+      </dd>
     </div>
   );
 }
@@ -105,6 +130,35 @@ export default function ContactDetail() {
           ← {t("common.back")}
         </Link>
         <div className="flex gap-2">
+          <button
+            type="button"
+            title={t("contacts.copyAll")}
+            onClick={async () => {
+              const ok = await copyText(
+                contactToText(
+                  contact,
+                  {
+                    title: t("contacts.title"),
+                    company: t("contacts.company"),
+                    email: t("contacts.email"),
+                    phone: t("contacts.phone"),
+                    mobile: t("contacts.mobile"),
+                    address: t("contacts.address"),
+                    website: t("contacts.website"),
+                    notes: t("contacts.notes"),
+                    tags: t("contacts.tags"),
+                  },
+                  customFields.map((f) => ({ key: f.key, label: customLabels[f.key] ?? f.label }))
+                )
+              );
+              if (ok) toast.success(t("contacts.copied"));
+              else toast.error("Copy failed");
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+          >
+            <CopyIcon className="h-4 w-4" />
+            {t("contacts.copyAll")}
+          </button>
           {waNumber && (
             <a
               href={`https://wa.me/${waNumber}`}
