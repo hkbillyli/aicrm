@@ -4,4 +4,4 @@ dist/
 server/uploads/*
 !server/uploads/.gitkeep
 *.log
-.DS_Store
+.DS_Storeaicrm-images.tar
