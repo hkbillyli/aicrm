@@ -1,0 +1,207 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { listNamecards, namecardImageUrl, retryNamecard } from "../api/namecards";
+import { ApiError } from "../api/client";
+import { useToast } from "../context/ToastContext";
+import { InboxIcon, Spinner } from "../components/icons";
+import type { Namecard, NamecardStatus } from "../types";
+
+const FILTERS: (NamecardStatus | "all")[] = ["pending", "error", "approved", "all"];
+
+function StatusBadge({ status }: { status: NamecardStatus }) {
+  const { t } = useTranslation();
+  const styles: Record<NamecardStatus, string> = {
+    pending: "bg-amber-100 text-amber-700",
+    error: "bg-rose-100 text-rose-700",
+    approved: "bg-emerald-100 text-emerald-700",
+    discarded: "bg-slate-100 text-slate-500",
+    processing: "bg-sky-100 text-sky-700",
+  };
+  const labels: Record<NamecardStatus, string> = {
+    pending: t("review.pending"),
+    error: t("review.error"),
+    approved: t("review.approved"),
+    discarded: t("review.discarded"),
+    processing: t("review.processing"),
+  };
+  return (
+    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${styles[status]}`}>
+      {labels[status]}
+    </span>
+  );
+}
+
+function QueueCard({ nc }: { nc: Namecard }) {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const isZh = i18n.resolvedLanguage?.startsWith("zh");
+
+  const retryMut = useMutation({
+    mutationFn: () => retryNamecard(nc.id),
+    onSuccess: () => {
+      toast.success(t("review.retryDone"));
+      queryClient.invalidateQueries({ queryKey: ["namecards"] });
+      queryClient.invalidateQueries({ queryKey: ["namecard-count"] });
+    },
+    onError: (err) => {
+      toast.error(err instanceof ApiError ? err.message : t("review.ocrFailed"));
+      queryClient.invalidateQueries({ queryKey: ["namecards"] });
+    },
+  });
+
+  const name = nc.ocrRaw?.values?.name || "";
+  const company = nc.ocrRaw?.values?.company || "";
+  const clickable = nc.status !== "processing";
+
+  return (
+    <li
+      role="button"
+      tabIndex={0}
+      aria-label={`${name || "Namecard"}${company ? ", " + company : ""}`}
+      onKeyDown={(e) => {
+        if ((e.key === "Enter" || e.key === " ") && clickable) {
+          e.preventDefault();
+          navigate(`/review/${nc.id}`);
+        }
+      }}
+      className={`group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+        clickable ? "cursor-pointer hover:border-indigo-300" : ""
+      }`}
+      onClick={() => {
+        if (clickable) navigate(`/review/${nc.id}`);
+      }}
+    >
+      <div className="flex gap-3 p-3">
+        <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-slate-100">
+          {nc.status === "processing" ? (
+            <div className="flex h-full items-center justify-center">
+              <Spinner className="h-5 w-5 text-sky-500" />
+            </div>
+          ) : (
+            <img
+              src={namecardImageUrl(nc.id)}
+              alt=""
+              className="h-full w-full object-cover"
+              loading="lazy"
+            />
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-slate-900">
+                {name || (nc.status === "processing" ? t("review.processing") : "—")}
+              </p>
+              {company && (
+                <p className="truncate text-xs text-slate-500">{company}</p>
+              )}
+            </div>
+            <StatusBadge status={nc.status} />
+          </div>
+          {nc.status === "error" && nc.ocrError && (
+            <p className="mt-1 line-clamp-2 text-xs text-rose-600">{nc.ocrError}</p>
+          )}
+          <div className="mt-1.5 flex items-center gap-3">
+            <span className="text-[11px] text-slate-400">
+              {new Date(nc.createdAt).toLocaleString(isZh ? "zh-CN" : "en")}
+            </span>
+            {nc.status === "error" && (
+              <button
+                type="button"
+                disabled={retryMut.isPending}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  retryMut.mutate();
+                }}
+                className="text-[11px] font-semibold text-indigo-600 hover:underline disabled:opacity-50"
+              >
+                {retryMut.isPending ? t("review.retrying") : t("review.retry")}
+              </button>
+            )}
+            {nc.status === "approved" && nc.contactId && (
+              <Link
+                to={`/contacts/${nc.contactId}`}
+                onClick={(e) => e.stopPropagation()}
+                className="text-[11px] font-semibold text-indigo-600 hover:underline"
+              >
+                {t("contacts.viewContact")}
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+export default function ReviewQueue() {
+  const { t } = useTranslation();
+  const [filter, setFilter] = useState<NamecardStatus | "all">("pending");
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["namecards", filter],
+    queryFn: () => listNamecards(filter),
+    refetchInterval: 15_000,
+  });
+
+  const items = data?.items ?? [];
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <h1 className="mb-1 text-2xl font-semibold tracking-tight">{t("review.title")}</h1>
+      <p className="mb-5 text-sm text-slate-500">{t("review.subtitle")}</p>
+
+      {/* Filter tabs */}
+      <div className="mb-4 flex flex-wrap gap-1.5">
+        {FILTERS.map((f) => (
+          <button
+            key={f}
+            type="button"
+            onClick={() => setFilter(f)}
+            className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+              filter === f
+                ? "bg-indigo-600 text-white"
+                : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            {t(`review.${f}`)}
+          </button>
+        ))}
+      </div>
+
+      {isLoading && !data && (
+        <div className="flex justify-center py-16 text-slate-400">
+          <Spinner className="h-7 w-7" />
+        </div>
+      )}
+
+      {!isLoading && items.length === 0 && (
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-white py-16 text-center">
+          <InboxIcon className="h-10 w-10 text-slate-300" />
+          <div>
+            <p className="font-medium text-slate-600">{t("review.empty")}</p>
+            <p className="mt-1 text-sm text-slate-400">{t("review.emptyHint")}</p>
+          </div>
+          <Link
+            to="/import"
+            className="mt-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+          >
+            {t("nav.import")}
+          </Link>
+        </div>
+      )}
+
+      {items.length > 0 && (
+        <ul className="space-y-3">
+          {items.map((nc) => (
+            <QueueCard key={nc.id} nc={nc} />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String     @id @default(uuid())
+  email        String     @unique
+  passwordHash String     @map("password_hash")
+  name         String
+  role         String     @default("user")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  contacts  Contact[]
+  namecards Namecard[]
+  settings  Settings?
+
+  @@map("users")
+}
+
+model Contact {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  name      String
+  title     String   @default("")
+  company   String   @default("")
+  email     String   @default("")
+  phone     String   @default("")
+  mobile    String   @default("")
+  address   String   @default("")
+  website   String   @default("")
+  notes     String   @default("")
+  tags      String[] @default([])
+  custom    Json     @default("{}")
+  source    String   @default("manual")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  namecards Namecard[]
+
+  @@index([userId])
+  @@index([userId, name])
+  @@map("contacts")
+}
+
+model Namecard {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contactId String?  @map("contact_id")
+  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  filePath  String          @map("file_path")
+  mimeType  String          @map("mime_type")
+  status    NamecardStatus  @default(processing)
+  ocrRaw    Json?           @map("ocr_raw")
+  ocrError  String?         @map("ocr_error")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([userId, status])
+  @@map("namecards")
+}
+
+enum NamecardStatus {
+  processing
+  pending
+  approved
+  discarded
+  error
+}
+
+model Settings {
+  userId        String   @id @map("user_id")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  llmBaseUrl    String?  @map("llm_base_url")
+  llmApiKeyEnc  String?  @map("llm_api_key_enc")
+  llmModel      String?  @map("llm_model")
+  fields        Json     @default("[]")
+
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}
