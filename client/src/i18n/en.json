@@ -106,7 +106,7 @@
     "submitting": "Saving…",
     "rawResult": "Raw OCR result",
     "ocrFailed": "Recognition failed",
-    "confirmDiscard": "Discard this namecard? The image will be deleted.",
+    "confirmDiscard": "Discard this namecard? The image will be deleted if no other card uses it.",
     "submitted": "Contact created from namecard",
     "discardedMsg": "Namecard discarded",
     "retryDone": "OCR completed",
@@ -120,7 +120,8 @@
     "tokenUnit": "tokens",
     "processing": "Processing…",
     "queued": "Queued",
-    "backToQueue": "Back to queue"
+    "backToQueue": "Back to queue",
+    "multiCard": "Card {{index}} of {{total}} in this photo"
   },
   "settings": {
     "title": "Settings",

@@ -191,7 +191,14 @@ router.delete("/:id", async (req, res, next) => {
       throw new ApiError(404, "Namecard not found", "NOT_FOUND");
     }
     await prisma.namecard.delete({ where: { id: nc.id } });
-    fs.unlink(path.join(config.uploadDir, nc.filePath), () => undefined);
+    // Only remove the image file when no other record (e.g. a sibling card
+    // from the same multi-card photo) still references it.
+    const remaining = await prisma.namecard.count({
+      where: { filePath: nc.filePath, id: { not: nc.id } },
+    });
+    if (remaining === 0) {
+      fs.unlink(path.join(config.uploadDir, nc.filePath), () => undefined);
+    }
     res.json({ ok: true });
   } catch (err) {
     next(err);

@@ -50,7 +50,7 @@ async function processOne(id: string): Promise<void> {
     }
     const fields = await getFields(nc.userId);
     const imageBuffer = fs.readFileSync(path.join(config.uploadDir, nc.filePath));
-    const { values, raw, usage } = await extractNamecard(
+    const { cards, raw, usage } = await extractNamecard(
       llmConfig,
       imageBuffer.toString("base64"),
       nc.mimeType,
@@ -59,17 +59,66 @@ async function processOne(id: string): Promise<void> {
     const startedAt = nc.ocrStartedAt ?? nc.createdAt;
     const elapsedSec = Math.max(0.001, (Date.now() - startedAt.getTime()) / 1000);
     const completionTokens = usage?.completionTokens ?? null;
-    await prisma.namecard.update({
-      where: { id },
-      data: {
-        status: "pending",
-        ocrRaw: { values, raw } as any,
-        ocrError: null,
-        ocrEndedAt: new Date(),
-        ocrTokens: completionTokens,
-        ocrTps: completionTokens && completionTokens > 0 ? completionTokens / elapsedSec : null,
-      },
+    const endedAt = new Date();
+    const tps =
+      completionTokens && completionTokens > 0 ? completionTokens / elapsedSec : null;
+
+    // A photo may contain several business cards. Sibling records share the
+    // same image file; only the first record of a photo creates siblings —
+    // re-running OCR for a record that already has siblings just refreshes
+    // that record in place, so retries can never duplicate cards.
+    const siblingCount = await prisma.namecard.count({
+      where: { filePath: nc.filePath, id: { not: id } },
     });
+
+    if (siblingCount === 0) {
+      await prisma.$transaction([
+        prisma.namecard.update({
+          where: { id },
+          data: {
+            status: "pending",
+            ocrRaw: {
+              values: cards[0],
+              raw,
+              cardCount: cards.length,
+              cardIndex: 0,
+            } as any,
+            ocrError: null,
+            ocrEndedAt: endedAt,
+            ocrTokens: completionTokens,
+            ocrTps: tps,
+          },
+        }),
+        ...cards.slice(1).map((values, i) =>
+          prisma.namecard.create({
+            data: {
+              userId: nc.userId,
+              filePath: nc.filePath,
+              mimeType: nc.mimeType,
+              status: "pending",
+              ocrRaw: { values, raw, cardCount: cards.length, cardIndex: i + 1 } as any,
+              ocrEndedAt: endedAt,
+              ocrTokens: completionTokens,
+              ocrTps: tps,
+            },
+          })
+        ),
+      ]);
+    } else {
+      const prevIndex = Number((nc.ocrRaw as any)?.cardIndex) || 0;
+      const idx = Math.min(prevIndex, cards.length - 1);
+      await prisma.namecard.update({
+        where: { id },
+        data: {
+          status: "pending",
+          ocrRaw: { values: cards[idx], raw, cardCount: cards.length, cardIndex: idx } as any,
+          ocrError: null,
+          ocrEndedAt: endedAt,
+          ocrTokens: completionTokens,
+          ocrTps: tps,
+        },
+      });
+    }
   } catch (err) {
     const message = err instanceof ApiError ? err.message : "OCR failed unexpectedly";
     await prisma.namecard.update({

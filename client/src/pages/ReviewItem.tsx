@@ -214,6 +214,14 @@ export default function ReviewItem() {
               </a>
             )}
           </div>
+          {nc.ocrRaw && (nc.ocrRaw.cardCount ?? 1) > 1 && (
+            <div className="mt-3 rounded-xl border border-indigo-100 bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700">
+              {t("review.multiCard", {
+                index: (nc.ocrRaw.cardIndex ?? 0) + 1,
+                total: nc.ocrRaw.cardCount,
+              })}
+            </div>
+          )}
           {nc.ocrStartedAt && (
             <div className="mt-3 rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-xs text-sky-800">
               {t("review.startedAt")}{" "}

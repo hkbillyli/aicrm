@@ -106,7 +106,7 @@
     "submitting": "保存中…",
     "rawResult": "原始识别结果",
     "ocrFailed": "识别失败",
-    "confirmDiscard": "确定丢弃该名片？图片将被删除。",
+    "confirmDiscard": "确定丢弃该名片？若没有其他名片使用该图片，图片将被删除。",
     "submitted": "已从名片创建联系人",
     "discardedMsg": "名片已丢弃",
     "retryDone": "识别完成",
@@ -120,7 +120,8 @@
     "tokenUnit": "tokens",
     "processing": "识别中…",
     "queued": "排队中",
-    "backToQueue": "返回队列"
+    "backToQueue": "返回队列",
+    "multiCard": "本照片中的第 {{index}} / {{total}} 张名片"
   },
   "settings": {
     "title": "设置",

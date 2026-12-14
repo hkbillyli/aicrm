@@ -41,12 +41,15 @@ export function buildPrompt(fields: FieldSchema[]): string {
 
   return [
     "You are an expert at reading business cards (namecards).",
-    "Extract information from the business card image and return it as a JSON object.",
+    "The image may contain ONE or SEVERAL business cards. Read every card you can see.",
     "",
-    "Return ONLY a raw JSON object (no markdown, no code fences, no commentary) with exactly these keys:",
+    "Return ONLY a raw JSON array (no markdown, no code fences, no commentary).",
+    "Each element of the array is one business card: a JSON object with exactly these keys:",
     lines,
     "",
     "Rules:",
+    "- Return exactly one array element per business card visible in the image.",
+    "- If there is only one card, still return an array with a single element.",
     '- Use the empty string "" for any field that is not present on the card.',
     "- Preserve the original language and characters used on the card.",
     '- "name" should contain the person\'s full name as printed on the card.',
@@ -60,7 +63,8 @@ export interface OcrUsage {
 }
 
 export interface OcrResult {
-  values: Record<string, string>;
+  /** One value object per business card detected in the image (>= 1). */
+  cards: Record<string, string>[];
   raw: string;
   usage: OcrUsage | null;
 }
@@ -130,7 +134,7 @@ export async function extractNamecard(
     throw new ApiError(502, "LLM returned an unexpected response format", "LLM_BAD_RESPONSE");
   }
 
-  const values = parseJsonContent(content, enabled);
+  const cards = parseJsonContent(content, enabled);
   const u = data?.usage;
   const usage: OcrUsage | null =
     u && (typeof u.completion_tokens === "number" || typeof u.prompt_tokens === "number")
@@ -139,13 +143,20 @@ export async function extractNamecard(
           completionTokens: typeof u.completion_tokens === "number" ? u.completion_tokens : null,
         }
       : null;
-  return { values, raw: content, usage };
+  return { cards, raw: content, usage };
 }
 
+/**
+ * Normalize the LLM response into one value object per detected card.
+ * Accepts a JSON array (expected) or a single object (older models /
+ * single-card images). Never returns an empty list: if nothing readable
+ * came back, one all-empty card is returned so the reviewer can still
+ * fill the fields manually.
+ */
 function parseJsonContent(
   content: string,
   fields: FieldSchema[]
-): Record<string, string> {
+): Record<string, string>[] {
   let text = content.trim();
   const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
   if (fenceMatch) text = fenceMatch[1].trim();
@@ -154,8 +165,10 @@ function parseJsonContent(
   try {
     parsed = JSON.parse(text);
   } catch {
-    const start = text.indexOf("{");
-    const end = text.lastIndexOf("}");
+    const open = text.startsWith("[") ? "[" : "{";
+    const close = open === "[" ? "]" : "}";
+    const start = text.indexOf(open);
+    const end = text.lastIndexOf(close);
     if (start >= 0 && end > start) {
       try {
         parsed = JSON.parse(text.slice(start, end + 1));
@@ -167,17 +180,25 @@ function parseJsonContent(
     }
   }
 
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    throw new ApiError(502, "LLM response JSON was not an object", "LLM_BAD_JSON");
-  }
+  const toCard = (item: any): Record<string, string> | null => {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) return null;
+    const values: Record<string, string> = {};
+    for (const f of fields) {
+      const v = item[f.key];
+      values[f.key] =
+        typeof v === "string" ? v.trim() : v == null ? "" : String(v);
+    }
+    return values;
+  };
 
-  const values: Record<string, string> = {};
-  for (const f of fields) {
-    const v = parsed[f.key];
-    values[f.key] =
-      typeof v === "string" ? v.trim() : v == null ? "" : String(v);
+  const items = Array.isArray(parsed) ? parsed : [parsed];
+  const cards = items.map(toCard).filter((c): c is Record<string, string> => c !== null);
+  if (cards.length === 0) {
+    const empty: Record<string, string> = {};
+    for (const f of fields) empty[f.key] = "";
+    return [empty];
   }
-  return values;
+  return cards;
 }
 
 /** Smoke-test an LLM configuration with a tiny image + trivial prompt. */

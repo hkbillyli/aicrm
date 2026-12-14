@@ -51,6 +51,9 @@ export type NamecardStatus =
 export interface OcrRaw {
   values: Record<string, string>;
   raw: string;
+  /** Set when one photo contained several business cards. */
+  cardCount?: number;
+  cardIndex?: number;
 }
 
 export interface Namecard {
