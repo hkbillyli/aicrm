@@ -3,12 +3,11 @@
 # servers with flaky routes to registry.npmjs.org.
 FROM node:22-bookworm-slim AS build
 ARG NPM_REGISTRY=https://registry.npmmirror.com
-# Force IPv4: broken IPv6 routes on some clouds cause hangs/resets.
-ENV NODE_OPTIONS=--dns-result-order=ipv4first
 RUN npm config set registry "${NPM_REGISTRY}"
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci --no-audit --no-fund --fetch-retries=8 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=600000
+# --loglevel=http makes the install visibly move in the build log
+RUN npm ci --no-audit --no-fund --loglevel=http --fetch-retries=8 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=600000
 COPY . .
 RUN npm run build
 

@@ -4,8 +4,6 @@
 # NPM_REGISTRY env var (see docker-compose.prod.yml / .env).
 FROM node:22-bookworm-slim AS build
 ARG NPM_REGISTRY=https://registry.npmmirror.com
-# Force IPv4: broken IPv6 routes on some clouds cause hangs/resets.
-ENV NODE_OPTIONS=--dns-result-order=ipv4first
 # openssl is needed for Prisma engine detection on slim images
 RUN apt-get update -y && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 RUN npm config set registry "${NPM_REGISTRY}"
@@ -15,7 +13,9 @@ ENV PRISMA_ENGINES_MIRROR=https://registry.npmmirror.com/-/binary/prisma
 WORKDIR /app
 COPY package*.json ./
 COPY prisma ./prisma
-RUN npm ci --no-audit --no-fund --fetch-retries=8 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=600000
+# --loglevel=http makes the (slow, ~5 min on small VMs) install visibly move
+# in the build log instead of looking stuck.
+RUN npm ci --no-audit --no-fund --loglevel=http --fetch-retries=8 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=600000
 RUN npx prisma generate
 COPY tsconfig.json ./
 COPY src ./src
