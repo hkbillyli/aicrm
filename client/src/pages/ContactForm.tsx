@@ -188,12 +188,12 @@ export default function ContactForm({ mode }: { mode: "create" | "edit" }) {
                   href={namecardImageUrl(nc.id)}
                   target="_blank"
                   rel="noreferrer"
-                  className="block overflow-hidden rounded-lg border border-slate-200 transition-shadow hover:shadow-md"
+                  className="block w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-50 transition-shadow hover:shadow-md"
                 >
                   <img
                     src={namecardImageUrl(nc.id)}
                     alt=""
-                    className="h-20 w-auto object-cover"
+                    className="w-full object-contain"
                     loading="lazy"
                   />
                 </a>
