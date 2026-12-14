@@ -214,6 +214,31 @@ export default function ReviewItem() {
               </a>
             )}
           </div>
+          {nc.ocrStartedAt && (
+            <div className="mt-3 rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-xs text-sky-800">
+              {t("review.startedAt")}{" "}
+              {new Date(nc.ocrStartedAt).toLocaleTimeString(isZh ? "zh-CN" : "en")}
+              {nc.ocrEndedAt && (
+                <>
+                  {" · "}
+                  {t("review.endedAt")}{" "}
+                  {new Date(nc.ocrEndedAt).toLocaleTimeString(isZh ? "zh-CN" : "en")}
+                </>
+              )}
+              {nc.ocrTps != null && (
+                <>
+                  {" · "}
+                  {nc.ocrTps.toFixed(1)} {t("review.tpsUnit")}
+                </>
+              )}
+              {nc.ocrTokens != null && (
+                <>
+                  {" · "}
+                  {nc.ocrTokens} {t("review.tokenUnit")}
+                </>
+              )}
+            </div>
+          )}
           {nc.status === "error" && nc.ocrError && (
             <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2.5 text-sm text-rose-700">
               <span className="font-semibold">{t("review.ocrFailed")}:</span> {nc.ocrError}
