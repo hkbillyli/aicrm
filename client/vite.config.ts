@@ -1,14 +1,36 @@
+import fs from "fs";
+import { execSync } from "child_process";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import pkg from "./package.json";
+
+/**
+ * Commit hash baked into the footer (v{version}-{hash}({date})).
+ * In Docker the image build writes .git-hash (see client/Dockerfile);
+ * on a dev machine we fall back to asking git directly.
+ */
+function gitHash(): string {
+  try {
+    const fromFile = fs.readFileSync(".git-hash", "utf8").trim();
+    if (fromFile) return fromFile;
+  } catch {
+    // no generated file — try git
+  }
+  try {
+    return execSync("git rev-parse --short HEAD", { stdio: ["pipe", "pipe", "ignore"] })
+      .toString()
+      .trim();
+  } catch {
+    return "unknown";
+  }
+}
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   // Surface version info in the UI footer (see components/Layout.tsx).
   define: {
-    __APP_VERSION__: JSON.stringify(pkg.version),
-    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    __GIT_HASH__: JSON.stringify(gitHash()),
+    __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
   },
   server: {
     port: 5173,

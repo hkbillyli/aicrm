@@ -22,10 +22,12 @@ function Badge({ count }: { count: number }) {
 }
 
 export default function Layout() {
-  const { t, i18n } = useTranslation();
-  const isZh = i18n.resolvedLanguage?.startsWith("zh");
+  const { t } = useTranslation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  // v{commit hash}-{build date}, e.g. v2c67fd5-2026-12-15
+  const versionLabel = `v${__GIT_HASH__}-${__BUILD_DATE__}`;
 
   const { data: countData } = useQuery({
     queryKey: ["namecard-count", "pending"],
@@ -109,7 +111,7 @@ export default function Layout() {
           </div>
           <div className="hidden md:block" />
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-slate-400 md:hidden">v{__APP_VERSION__}</span>
+            <span className="text-[11px] text-slate-400 md:hidden">{versionLabel}</span>
             <LanguageSwitcher />
             <button
               type="button"
@@ -130,11 +132,7 @@ export default function Layout() {
         {/* Footer with version / build info */}
         <footer className="hidden shrink-0 items-center justify-between border-t border-slate-200 bg-white px-6 py-2 text-xs text-slate-400 md:flex">
           <span>{t("app.name")}</span>
-          <span>
-            v{__APP_VERSION__}
-            {__BUILD_TIME__ &&
-              ` · ${new Date(__BUILD_TIME__).toLocaleString(isZh ? "zh-CN" : "en")}`}
-          </span>
+          <span>{versionLabel}</span>
         </footer>
 
         {/* Mobile bottom nav */}

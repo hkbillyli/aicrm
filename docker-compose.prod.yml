@@ -51,7 +51,9 @@ services:
 
   web:
     build:
-      context: ./client
+      # repo root context so the client image can embed the git commit hash
+      context: .
+      dockerfile: client/Dockerfile
       args:
         NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
     restart: unless-stopped

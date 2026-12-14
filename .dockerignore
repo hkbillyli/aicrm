@@ -1,0 +1,9 @@
+# Applies to builds whose context is the repository root (the web image).
+# Keep the context small; .git must stay so the client can embed the hash.
+**/node_modules
+**/dist
+server/uploads
+*.tar
+*.log
+.env
+.env.*
