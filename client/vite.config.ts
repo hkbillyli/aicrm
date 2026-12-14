@@ -1,9 +1,15 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import pkg from "./package.json";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Surface version info in the UI footer (see components/Layout.tsx).
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+  },
   server: {
     port: 5173,
     // Listen on all interfaces so the nginx container can reach this dev
