@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createContact, getContact, updateContact } from "../api/contacts";
+import { namecardImageUrl } from "../api/namecards";
 import { getSettings } from "../api/settings";
 import { ApiError } from "../api/client";
 import { useToast } from "../context/ToastContext";
@@ -174,6 +175,32 @@ export default function ContactForm({ mode }: { mode: "create" | "edit" }) {
         <h1 className="mb-5 text-xl font-semibold tracking-tight">
           {mode === "create" ? t("contacts.new") : t("contacts.editContact")}
         </h1>
+
+        {mode === "edit" && (contactData?.contact.namecards?.length ?? 0) > 0 && (
+          <div className="mb-5 border-b border-slate-100 pb-5">
+            <p className="mb-3 text-xs font-medium uppercase tracking-wide text-slate-400">
+              {t("contacts.linkedNamecards")}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              {contactData!.contact.namecards!.map((nc) => (
+                <a
+                  key={nc.id}
+                  href={namecardImageUrl(nc.id)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block overflow-hidden rounded-lg border border-slate-200 transition-shadow hover:shadow-md"
+                >
+                  <img
+                    src={namecardImageUrl(nc.id)}
+                    alt=""
+                    className="h-20 w-auto object-cover"
+                    loading="lazy"
+                  />
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
 
         {error && (
           <div className="mb-4 rounded-lg bg-rose-50 px-3 py-2.5 text-sm text-rose-700">
