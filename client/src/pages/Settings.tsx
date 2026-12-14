@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSettings, saveSettings, testSettings } from "../api/settings";
+import { changePassword } from "../api/auth";
 import { downloadBackup, importBackup } from "../api/backup";
 import { ApiError } from "../api/client";
 import { useToast } from "../context/ToastContext";
@@ -118,6 +119,40 @@ export default function Settings() {
       toast.error(err instanceof ApiError ? err.message : "Import failed");
     },
   });
+
+  // Change password
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [pwError, setPwError] = useState<string | null>(null);
+
+  const passwordMut = useMutation({
+    mutationFn: () => changePassword(currentPassword, newPassword),
+    onSuccess: () => {
+      toast.success(t("settings.passwordChanged"));
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPwError(null);
+    },
+    onError: (err) => {
+      setPwError(err instanceof ApiError ? err.message : "Password change failed");
+    },
+  });
+
+  function handleChangePassword(e: FormEvent) {
+    e.preventDefault();
+    if (newPassword.length < 8) {
+      setPwError(t("settings.passwordTooShort"));
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwError(t("settings.passwordMismatch"));
+      return;
+    }
+    setPwError(null);
+    passwordMut.mutate();
+  }
 
   function handleSave(e: FormEvent) {
     e.preventDefault();
@@ -476,6 +511,76 @@ export default function Settings() {
             : t("settings.importHint")}
         </p>
       </section>
+
+      {/* Change password (own form; not part of the settings form) */}
+      <form
+        onSubmit={handleChangePassword}
+        className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+      >
+        <h2 className="text-lg font-semibold">{t("settings.password")}</h2>
+        <p className="mb-4 mt-1 text-sm text-slate-500">{t("settings.passwordHint")}</p>
+
+        {pwError && (
+          <div className="mb-3 rounded-lg bg-rose-50 px-3 py-2.5 text-sm text-rose-700">
+            {pwError}
+          </div>
+        )}
+
+        <div className="max-w-sm space-y-4">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              {t("settings.currentPassword")}
+            </label>
+            <input
+              type="password"
+              autoComplete="current-password"
+              className={inputCls}
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              {t("settings.newPassword")}
+            </label>
+            <input
+              type="password"
+              autoComplete="new-password"
+              className={inputCls}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              minLength={8}
+              required
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              {t("settings.confirmPassword")}
+            </label>
+            <input
+              type="password"
+              autoComplete="new-password"
+              className={inputCls}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              minLength={8}
+              required
+            />
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <button
+            type="submit"
+            disabled={passwordMut.isPending}
+            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-60"
+          >
+            {passwordMut.isPending && <Spinner className="h-4 w-4" />}
+            {t("settings.changePassword")}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

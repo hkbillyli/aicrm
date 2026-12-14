@@ -35,6 +35,11 @@ const loginSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Current password is required"),
+  newPassword: z.string().min(8, "Password must be at least 8 characters").max(128),
+});
+
 function publicUser(u: { id: string; email: string; name: string; role: string }) {
   return { id: u.id, email: u.email, name: u.name, role: u.role };
 }
@@ -93,6 +98,38 @@ router.post(
       const token = signToken({ userId: user.id, email: user.email });
       res.cookie(COOKIE_NAME, token, cookieOptions());
       res.json({ user: publicUser(user) });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.post(
+  "/change-password",
+  authLimiter,
+  requireAuth,
+  validateBody(changePasswordSchema),
+  async (req, res, next) => {
+    try {
+      const { currentPassword, newPassword } = req.body;
+      const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
+      if (!user) {
+        throw new ApiError(401, "Account no longer exists", "UNAUTHORIZED");
+      }
+      const ok = await bcrypt.compare(currentPassword, user.passwordHash);
+      if (!ok) {
+        throw new ApiError(401, "Current password is incorrect", "INVALID_CREDENTIALS");
+      }
+      const passwordHash = await bcrypt.hash(newPassword, 10);
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { passwordHash },
+      });
+      // Refresh the session cookie so the user stays signed in (and gets a
+      // fresh 7-day expiry) right after the password change.
+      const token = signToken({ userId: user.id, email: user.email });
+      res.cookie(COOKIE_NAME, token, cookieOptions());
+      res.json({ ok: true });
     } catch (err) {
       next(err);
     }

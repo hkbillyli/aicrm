@@ -165,7 +165,16 @@
     "importConfirmBtn": "Import",
     "importConfirm": "Import “{{name}}”? Records with the same ID will be updated, new records added.",
     "importHint": "Records with the same ID are updated, new records are added. Nothing is deleted.",
-    "importDone": "Imported {{contacts}} contacts, {{namecards}} namecards, {{images}} images"
+    "importDone": "Imported {{contacts}} contacts, {{namecards}} namecards, {{images}} images",
+    "password": "Change password",
+    "passwordHint": "You stay signed in after changing your password.",
+    "currentPassword": "Current password",
+    "newPassword": "New password (min. 8 characters)",
+    "confirmPassword": "Confirm new password",
+    "changePassword": "Update password",
+    "passwordChanged": "Password changed",
+    "passwordMismatch": "The new passwords do not match",
+    "passwordTooShort": "Password must be at least 8 characters"
   },
   "common": {
     "loading": "Loading…",

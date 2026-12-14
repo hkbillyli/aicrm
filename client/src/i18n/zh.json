@@ -165,7 +165,16 @@
     "importConfirmBtn": "导入",
     "importConfirm": "导入“{{name}}”？相同 ID 的记录将被更新，新记录将被添加。",
     "importHint": "相同 ID 的记录会被更新，新记录会被添加。不会删除任何数据。",
-    "importDone": "已导入 {{contacts}} 个联系人、{{namecards}} 张名片、{{images}} 张图片"
+    "importDone": "已导入 {{contacts}} 个联系人、{{namecards}} 张名片、{{images}} 张图片",
+    "password": "修改密码",
+    "passwordHint": "修改密码后无需重新登录。",
+    "currentPassword": "当前密码",
+    "newPassword": "新密码（至少 8 位）",
+    "confirmPassword": "确认新密码",
+    "changePassword": "更新密码",
+    "passwordChanged": "密码已修改",
+    "passwordMismatch": "两次输入的新密码不一致",
+    "passwordTooShort": "密码至少需要 8 个字符"
   },
   "common": {
     "loading": "加载中…",

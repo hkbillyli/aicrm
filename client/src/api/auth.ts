@@ -16,3 +16,7 @@ export async function logout() {
 export async function me() {
   return api.get<{ user: User }>("/auth/me");
 }
+
+export async function changePassword(currentPassword: string, newPassword: string) {
+  return api.post<{ ok: boolean }>("/auth/change-password", { currentPassword, newPassword });
+}
