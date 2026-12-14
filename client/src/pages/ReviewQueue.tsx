@@ -109,6 +109,16 @@ function QueueCard({ nc }: { nc: Namecard }) {
           {nc.status === "error" && nc.ocrError && (
             <p className="mt-1 line-clamp-2 text-xs text-rose-600">{nc.ocrError}</p>
           )}
+          {nc.ocrStartedAt && (
+            <p className="mt-1 text-[11px] text-sky-700/80">
+              {t("review.startedAt")} {new Date(nc.ocrStartedAt).toLocaleTimeString(isZh ? "zh-CN" : "en")}
+              {nc.ocrEndedAt && (
+                <> · {t("review.endedAt")} {new Date(nc.ocrEndedAt).toLocaleTimeString(isZh ? "zh-CN" : "en")}</>
+              )}
+              {nc.ocrTps != null && <> · {nc.ocrTps.toFixed(1)} {t("review.tpsUnit")}</>}
+              {nc.ocrTokens != null && <> · {nc.ocrTokens} {t("review.tokenUnit")}</>}
+            </p>
+          )}
           <div className="mt-1.5 flex items-center gap-3">
             <span className="text-[11px] text-slate-400">
               {new Date(nc.createdAt).toLocaleString(isZh ? "zh-CN" : "en")}

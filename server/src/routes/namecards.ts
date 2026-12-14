@@ -88,6 +88,10 @@ router.get("/", async (req, res, next) => {
         status: true,
         ocrRaw: true,
         ocrError: true,
+        ocrStartedAt: true,
+        ocrEndedAt: true,
+        ocrTokens: true,
+        ocrTps: true,
         createdAt: true,
         contactId: true,
       },
@@ -162,7 +166,14 @@ router.post("/:id/retry", async (req, res, next) => {
 
     const updated = await prisma.namecard.update({
       where: { id: nc.id },
-      data: { status: "queued", ocrError: null },
+      data: {
+        status: "queued",
+        ocrError: null,
+        ocrStartedAt: null,
+        ocrEndedAt: null,
+        ocrTokens: null,
+        ocrTps: null,
+      },
     });
     res.json({ namecard: updated });
   } catch (err) {

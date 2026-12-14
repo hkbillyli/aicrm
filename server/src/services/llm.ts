@@ -54,9 +54,15 @@ export function buildPrompt(fields: FieldSchema[]): string {
   ].join("\n");
 }
 
+export interface OcrUsage {
+  promptTokens: number | null;
+  completionTokens: number | null;
+}
+
 export interface OcrResult {
   values: Record<string, string>;
   raw: string;
+  usage: OcrUsage | null;
 }
 
 /** Call an OpenAI-compatible chat/completions endpoint with a namecard image. */
@@ -125,7 +131,15 @@ export async function extractNamecard(
   }
 
   const values = parseJsonContent(content, enabled);
-  return { values, raw: content };
+  const u = data?.usage;
+  const usage: OcrUsage | null =
+    u && (typeof u.completion_tokens === "number" || typeof u.prompt_tokens === "number")
+      ? {
+          promptTokens: typeof u.prompt_tokens === "number" ? u.prompt_tokens : null,
+          completionTokens: typeof u.completion_tokens === "number" ? u.completion_tokens : null,
+        }
+      : null;
+  return { values, raw: content, usage };
 }
 
 function parseJsonContent(

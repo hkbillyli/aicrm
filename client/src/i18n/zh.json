@@ -114,6 +114,10 @@
     "inprogress": "处理中",
     "inprogressBanner": "AI 正在后台识别 {{n}} 张照片",
     "viewInProgress": "查看",
+    "startedAt": "开始",
+    "endedAt": "结束",
+    "tpsUnit": "tok/秒",
+    "tokenUnit": "tokens",
     "processing": "识别中…",
     "queued": "排队中",
     "backToQueue": "返回队列"

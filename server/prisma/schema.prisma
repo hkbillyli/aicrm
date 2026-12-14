@@ -64,6 +64,11 @@ model Namecard {
   ocrRaw    Json?           @map("ocr_raw")
   ocrError  String?         @map("ocr_error")
 
+  ocrStartedAt DateTime? @map("ocr_started_at")
+  ocrEndedAt   DateTime? @map("ocr_ended_at")
+  ocrTokens    Int?      @map("ocr_tokens")
+  ocrTps       Float?    @map("ocr_tps")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 

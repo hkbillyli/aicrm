@@ -114,6 +114,10 @@
     "inprogress": "In progress",
     "inprogressBanner": "AI is recognizing {{n}} photo(s) in the background",
     "viewInProgress": "View them",
+    "startedAt": "Start",
+    "endedAt": "End",
+    "tpsUnit": "tok/s",
+    "tokenUnit": "tokens",
     "processing": "Processing…",
     "queued": "Queued",
     "backToQueue": "Back to queue"

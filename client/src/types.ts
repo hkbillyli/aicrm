@@ -58,6 +58,10 @@ export interface Namecard {
   status: NamecardStatus;
   ocrRaw: OcrRaw | null;
   ocrError: string | null;
+  ocrStartedAt?: string | null;
+  ocrEndedAt?: string | null;
+  ocrTokens?: number | null;
+  ocrTps?: number | null;
   createdAt: string;
   contactId: string | null;
 }

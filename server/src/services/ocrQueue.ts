@@ -50,21 +50,31 @@ async function processOne(id: string): Promise<void> {
     }
     const fields = await getFields(nc.userId);
     const imageBuffer = fs.readFileSync(path.join(config.uploadDir, nc.filePath));
-    const { values, raw } = await extractNamecard(
+    const { values, raw, usage } = await extractNamecard(
       llmConfig,
       imageBuffer.toString("base64"),
       nc.mimeType,
       fields
     );
+    const startedAt = nc.ocrStartedAt ?? nc.createdAt;
+    const elapsedSec = Math.max(0.001, (Date.now() - startedAt.getTime()) / 1000);
+    const completionTokens = usage?.completionTokens ?? null;
     await prisma.namecard.update({
       where: { id },
-      data: { status: "pending", ocrRaw: { values, raw } as any, ocrError: null },
+      data: {
+        status: "pending",
+        ocrRaw: { values, raw } as any,
+        ocrError: null,
+        ocrEndedAt: new Date(),
+        ocrTokens: completionTokens,
+        ocrTps: completionTokens && completionTokens > 0 ? completionTokens / elapsedSec : null,
+      },
     });
   } catch (err) {
     const message = err instanceof ApiError ? err.message : "OCR failed unexpectedly";
     await prisma.namecard.update({
       where: { id },
-      data: { status: "error", ocrError: message },
+      data: { status: "error", ocrError: message, ocrEndedAt: new Date() },
     });
   }
 }
@@ -80,7 +90,7 @@ async function tick(): Promise<void> {
     // atomic claim: only the worker that flips queued->processing owns the job
     const claimed = await prisma.namecard.updateMany({
       where: { id: nc.id, status: "queued" },
-      data: { status: "processing" },
+      data: { status: "processing", ocrStartedAt: new Date() },
     });
     if (claimed.count === 1) {
       active += 1;
