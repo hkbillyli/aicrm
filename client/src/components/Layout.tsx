@@ -26,8 +26,8 @@ export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  // v{commit hash}-{build date}, e.g. v2c67fd5-2026-12-15
-  const versionLabel = `v${__GIT_HASH__}-${__BUILD_DATE__}`;
+  // v{commit hash}-{build stamp ss mm hh dd mm yyyy}
+  const versionLabel = `v${__GIT_HASH__}-${__BUILD_STAMP__}`;
 
   const { data: countData } = useQuery({
     queryKey: ["namecard-count", "pending"],

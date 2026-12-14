@@ -25,12 +25,24 @@ function gitHash(): string {
   }
 }
 
+/**
+ * Build timestamp, formatted exactly as: ss mm hh dd mm yyyy
+ * (e.g. 45 30 14 15 12 2026 -> "45301415122026").
+ */
+function buildStamp(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(d.getSeconds())}${p(d.getMinutes())}${p(d.getHours())}${p(d.getDate())}${p(
+    d.getMonth() + 1
+  )}${d.getFullYear()}`;
+}
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   // Surface version info in the UI footer (see components/Layout.tsx).
   define: {
     __GIT_HASH__: JSON.stringify(gitHash()),
-    __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
+    __BUILD_STAMP__: JSON.stringify(buildStamp()),
   },
   server: {
     port: 5173,
