@@ -7,7 +7,7 @@ export async function importNamecard(blob: Blob, filename: string) {
   return api.post<{ namecard: Namecard }>("/namecards/import", fd);
 }
 
-export async function listNamecards(status: NamecardStatus | "all" = "pending") {
+export async function listNamecards(status: NamecardStatus | "inprogress" | "all" = "pending") {
   return api.get<{ items: Namecard[] }>(`/namecards?status=${status}`);
 }
 

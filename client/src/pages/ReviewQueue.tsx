@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { listNamecards, namecardImageUrl, retryNamecard } from "../api/namecards";
+import { listNamecards, namecardImageUrl, namecardStatusCount, retryNamecard } from "../api/namecards";
 import { ApiError } from "../api/client";
 import { useToast } from "../context/ToastContext";
 import { InboxIcon, Spinner } from "../components/icons";
 import type { Namecard, NamecardStatus } from "../types";
 
-const FILTERS: (NamecardStatus | "all")[] = ["pending", "queued", "error", "approved", "all"];
+type QueueFilter = NamecardStatus | "inprogress" | "all";
+const FILTERS: QueueFilter[] = ["pending", "inprogress", "error", "approved", "all"];
 
 function StatusBadge({ status }: { status: NamecardStatus }) {
   const { t } = useTranslation();
@@ -143,7 +144,10 @@ function QueueCard({ nc }: { nc: Namecard }) {
 
 export default function ReviewQueue() {
   const { t } = useTranslation();
-  const [filter, setFilter] = useState<NamecardStatus | "all">("pending");
+  const [searchParams] = useSearchParams();
+  const [filter, setFilter] = useState<QueueFilter>(
+    searchParams.get("status") === "inprogress" ? "inprogress" : "pending"
+  );
 
   const { data, isLoading } = useQuery({
     queryKey: ["namecards", filter],
@@ -154,12 +158,47 @@ export default function ReviewQueue() {
         : 15_000,
   });
 
+  // Live count of jobs the background worker is chewing through, so
+  // freshly uploaded photos are never invisible on this page.
+  const { data: queueCounts } = useQuery({
+    queryKey: ["namecard-queue-counts"],
+    queryFn: async () => {
+      const [q, p] = await Promise.all([
+        namecardStatusCount("queued"),
+        namecardStatusCount("processing"),
+      ]);
+      return { queued: q.count, processing: p.count };
+    },
+    refetchInterval: (query) => {
+      const d = query.state.data;
+      return d && d.queued + d.processing > 0 ? 2500 : 10_000;
+    },
+  });
+  const inFlight = (queueCounts?.queued ?? 0) + (queueCounts?.processing ?? 0);
+
   const items = data?.items ?? [];
 
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="mb-1 text-2xl font-semibold tracking-tight">{t("review.title")}</h1>
       <p className="mb-5 text-sm text-slate-500">{t("review.subtitle")}</p>
+
+      {/* Background OCR status banner */}
+      {inFlight > 0 && filter !== "inprogress" && (
+        <div className="mb-4 flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3">
+          <Spinner className="h-5 w-5 shrink-0 text-sky-600" />
+          <p className="flex-1 text-sm text-sky-800">
+            {t("review.inprogressBanner", { n: inFlight })}
+          </p>
+          <button
+            type="button"
+            onClick={() => setFilter("inprogress")}
+            className="shrink-0 text-sm font-semibold text-sky-700 hover:underline"
+          >
+            {t("review.viewInProgress")}
+          </button>
+        </div>
+      )}
 
       {/* Filter tabs */}
       <div className="mb-4 flex flex-wrap gap-1.5">
@@ -185,7 +224,7 @@ export default function ReviewQueue() {
         </div>
       )}
 
-      {!isLoading && items.length === 0 && (
+      {!isLoading && items.length === 0 && inFlight === 0 && (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-white py-16 text-center">
           <InboxIcon className="h-10 w-10 text-slate-300" />
           <div>

@@ -111,6 +111,9 @@
     "discardedMsg": "Namecard discarded",
     "retryDone": "OCR completed",
     "requeued": "Re-queued — processing in the background",
+    "inprogress": "In progress",
+    "inprogressBanner": "AI is recognizing {{n}} photo(s) in the background",
+    "viewInProgress": "View them",
     "processing": "Processing…",
     "queued": "Queued",
     "backToQueue": "Back to queue"

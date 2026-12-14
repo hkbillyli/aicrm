@@ -69,13 +69,15 @@ router.post("/import", upload.single("image"), async (req, res, next) => {
   }
 });
 
-/** GET /api/namecards?status=pending|error|approved|discarded|all */
+/** GET /api/namecards?status=pending|inprogress|error|approved|discarded|all */
 router.get("/", async (req, res, next) => {
   try {
     const userId = req.user!.id;
     const status = typeof req.query.status === "string" ? req.query.status : undefined;
     const where: any = { userId };
-    if (status && status !== "all") {
+    if (status === "inprogress" || status === "inflight") {
+      where.status = { in: ["queued", "processing"] };
+    } else if (status && status !== "all") {
       where.status = status;
     }
     const items = await prisma.namecard.findMany({

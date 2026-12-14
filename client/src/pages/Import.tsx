@@ -142,7 +142,10 @@ export default function Import() {
               active: queueCounts?.processing ?? 0,
             })}
           </p>
-          <Link to="/review" className="shrink-0 text-sm font-medium text-sky-700 hover:underline">
+          <Link
+            to="/review?status=inprogress"
+            className="shrink-0 text-sm font-medium text-sky-700 hover:underline"
+          >
             {t("import.goToReview")}
           </Link>
         </div>
