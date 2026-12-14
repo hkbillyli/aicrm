@@ -175,7 +175,14 @@
     "changePassword": "Update password",
     "passwordChanged": "Password changed",
     "passwordMismatch": "The new passwords do not match",
-    "passwordTooShort": "Password must be at least 8 characters"
+    "passwordTooShort": "Password must be at least 8 characters",
+    "systemUpdate": "System update",
+    "systemUpdateHint": "Pull the latest code from Git, then rebuild and restart the Docker stack. The site may be briefly unavailable for a few minutes while the API container is replaced.",
+    "updateNow": "Update now",
+    "updateNone": "No update has been run from this instance yet.",
+    "updateRunning": "Update running — logs stream below; the site may briefly disconnect.",
+    "updateSuccess": "Update finished successfully.",
+    "updateFailed": "Update failed — see the logs below."
   },
   "common": {
     "loading": "Loading…",

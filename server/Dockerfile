@@ -28,6 +28,9 @@ FROM node:22-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 RUN apt-get update -y && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
+# Static docker CLI (no dependencies) so the admin "system update" endpoint
+# can start update helper containers on the host daemon via the mounted socket.
+COPY --from=docker:27-cli /usr/local/bin/docker /usr/local/bin/docker
 COPY package*.json ./
 COPY prisma ./prisma
 COPY --from=build /app/node_modules ./node_modules

@@ -10,6 +10,15 @@ export interface AuthUser {
   role: string;
 }
 
+/** Emails granted the admin role via the ADMIN_EMAILS env var (comma-separated). */
+function isAdminEmail(email: string): boolean {
+  const list = (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return list.includes(email.toLowerCase());
+}
+
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
@@ -37,7 +46,7 @@ export async function requireAuth(
     if (!user) {
       throw new ApiError(401, "Account no longer exists", "UNAUTHORIZED");
     }
-    req.user = user;
+    req.user = { ...user, role: isAdminEmail(user.email) ? "admin" : user.role };
     next();
   } catch (err) {
     if (err instanceof ApiError) {

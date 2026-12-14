@@ -9,6 +9,7 @@ import contactRoutes from "./routes/contacts";
 import namecardRoutes from "./routes/namecards";
 import settingsRoutes from "./routes/settings";
 import backupRoutes from "./routes/backup";
+import systemRoutes from "./routes/system";
 
 export function createApp() {
   const app = express();
@@ -28,6 +29,7 @@ export function createApp() {
   app.use("/api/namecards", namecardRoutes);
   app.use("/api/settings", settingsRoutes);
   app.use("/api/backup", backupRoutes);
+  app.use("/api/system", systemRoutes);
 
   app.use((_req, res) => {
     res.status(404).json({ error: { message: "Not found", code: "NOT_FOUND" } });

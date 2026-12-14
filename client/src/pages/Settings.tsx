@@ -6,6 +6,7 @@ import { changePassword } from "../api/auth";
 import { downloadBackup, importBackup } from "../api/backup";
 import { ApiError } from "../api/client";
 import { useToast } from "../context/ToastContext";
+import { SystemUpdate } from "../components/SystemUpdate";
 import { FIELD_KEY_RE } from "../lib/fields";
 import { PlusIcon, Spinner, TrashIcon } from "../components/icons";
 import type { FieldSchema } from "../types";
@@ -581,6 +582,9 @@ export default function Settings() {
           </button>
         </div>
       </form>
+
+      {/* Admin-only: pull latest code and rebuild the stack */}
+      <SystemUpdate />
     </div>
   );
 }

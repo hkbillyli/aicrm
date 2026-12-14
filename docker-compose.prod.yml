@@ -38,8 +38,13 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       UPLOAD_DIR: /app/uploads
       CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost}
+      # Self-update (admin-only): host repo path + docker socket access so the
+      # API can start an update helper container on the host daemon.
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      UPDATE_REPO_DIR: ${UPDATE_REPO_DIR:-/root/ainamecard/aicrm}
     volumes:
       - crm_prod_uploads:/app/uploads
+      - /var/run/docker.sock:/var/run/docker.sock
     depends_on:
       db:
         condition: service_healthy
