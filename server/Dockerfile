@@ -9,10 +9,13 @@ ENV NODE_OPTIONS=--dns-result-order=ipv4first
 # openssl is needed for Prisma engine detection on slim images
 RUN apt-get update -y && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 RUN npm config set registry "${NPM_REGISTRY}"
+# Prisma engines are fetched from the same mirror family (default: npmjs,
+# which is unreachable from some cloud networks).
+ENV PRISMA_ENGINES_MIRROR=https://registry.npmmirror.com/-/binary/prisma
 WORKDIR /app
 COPY package*.json ./
 COPY prisma ./prisma
-RUN npm ci --fetch-retries=8 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=600000
+RUN npm ci --no-audit --no-fund --fetch-retries=8 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=600000
 RUN npx prisma generate
 COPY tsconfig.json ./
 COPY src ./src

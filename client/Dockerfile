@@ -8,7 +8,7 @@ ENV NODE_OPTIONS=--dns-result-order=ipv4first
 RUN npm config set registry "${NPM_REGISTRY}"
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci --fetch-retries=8 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=600000
+RUN npm ci --no-audit --no-fund --fetch-retries=8 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=600000
 COPY . .
 RUN npm run build
 
