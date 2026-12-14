@@ -60,7 +60,7 @@ model Namecard {
 
   filePath  String          @map("file_path")
   mimeType  String          @map("mime_type")
-  status    NamecardStatus  @default(processing)
+  status    NamecardStatus  @default(queued)
   ocrRaw    Json?           @map("ocr_raw")
   ocrError  String?         @map("ocr_error")
 
@@ -72,6 +72,7 @@ model Namecard {
 }
 
 enum NamecardStatus {
+  queued
   processing
   pending
   approved

@@ -74,6 +74,9 @@
     "dropHint": "Drag & drop namecard images here, paste an image (Ctrl+V), or use the buttons above.",
     "supportedFormats": "JPEG, PNG or WebP · max 10MB",
     "uploading": "Processing {{done}}/{{total}}…",
+    "uploadedQueued": "Queued {{n}} photo(s) — AI recognition runs in the background",
+    "uploadFailed": "{{n}} photo(s) failed to upload",
+    "processingNow": "Processing in background: {{queued}} queued, {{active}} in progress",
     "queuedForReview": "Namecard added to review queue",
     "ocrError": "OCR failed for one or more cards — you can retry from the review queue.",
     "llmNotConfigured": "AI recognition is not configured yet. Add your LLM API endpoint and key in Settings first.",
@@ -107,7 +110,9 @@
     "submitted": "Contact created from namecard",
     "discardedMsg": "Namecard discarded",
     "retryDone": "OCR completed",
+    "requeued": "Re-queued — processing in the background",
     "processing": "Processing…",
+    "queued": "Queued",
     "backToQueue": "Back to queue"
   },
   "settings": {

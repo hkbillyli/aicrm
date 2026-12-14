@@ -74,6 +74,9 @@
     "dropHint": "将名片图片拖拽到此处、粘贴图片（Ctrl+V），或使用上方按钮。",
     "supportedFormats": "JPEG、PNG 或 WebP · 最大 10MB",
     "uploading": "正在处理 {{done}}/{{total}}…",
+    "uploadedQueued": "已入队 {{n}} 张照片 — AI 识别在后台进行",
+    "uploadFailed": "{{n}} 张照片上传失败",
+    "processingNow": "后台处理中:{{queued}} 个排队,{{active}} 个进行中",
     "queuedForReview": "名片已加入审核队列",
     "ocrError": "部分名片识别失败，可在审核队列中重试。",
     "llmNotConfigured": "AI 识别尚未配置。请先在设置中填写 LLM API 地址和密钥。",
@@ -107,7 +110,9 @@
     "submitted": "已从名片创建联系人",
     "discardedMsg": "名片已丢弃",
     "retryDone": "识别完成",
+    "requeued": "已重新排队 — 后台处理中",
     "processing": "识别中…",
+    "queued": "排队中",
     "backToQueue": "返回队列"
   },
   "settings": {

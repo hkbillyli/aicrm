@@ -7,8 +7,6 @@ import { prisma } from "../db";
 import { config } from "../config";
 import { requireAuth } from "../middleware/auth";
 import { ApiError } from "../lib/errors";
-import { getLlmConfig, extractNamecard } from "../services/llm";
-import { FieldSchema } from "../services/fields";
 
 const router = Router();
 router.use(requireAuth);
@@ -37,19 +35,13 @@ const upload = multer({
   },
 });
 
-async function getFields(userId: string): Promise<FieldSchema[]> {
-  const settings = await prisma.settings.findUnique({ where: { userId } });
-  return (settings?.fields as unknown as FieldSchema[]) ?? [];
-}
-
 /**
  * POST /api/namecards/import  (multipart field: "image")
- * Saves the image, runs OCR, and returns the namecard record.
- * - success  -> status "pending" with ocrRaw.values ready for review
- * - failure  -> status "error" with ocrError message (retryable)
+ * Saves the image and enqueues it (status "queued"). OCR runs in the
+ * background worker, so this responds fast and a disconnected client
+ * can never interrupt processing of already-uploaded photos.
  */
 router.post("/import", upload.single("image"), async (req, res, next) => {
-  const userId = req.user!.id;
   try {
     if (!req.file) {
       throw new ApiError(400, "No image file provided (field name must be 'image')", "NO_FILE");
@@ -59,46 +51,16 @@ router.post("/import", upload.single("image"), async (req, res, next) => {
     try {
       namecard = await prisma.namecard.create({
         data: {
-          userId,
+          userId: req.user!.id,
           filePath: req.file.filename,
           mimeType: req.file.mimetype,
-          status: "processing",
+          status: "queued",
         },
       });
     } catch (err) {
       // record failed to save -> don't orphan the file
       fs.unlink(req.file.path, () => undefined);
       throw err;
-    }
-
-    try {
-      const llmConfig = await getLlmConfig(userId);
-      if (!llmConfig) {
-        throw new ApiError(
-          400,
-          "LLM is not configured yet. Add your API endpoint, key and model in Settings, then retry this namecard.",
-          "LLM_NOT_CONFIGURED"
-        );
-      }
-      const fields = await getFields(userId);
-      const imageBuffer = fs.readFileSync(req.file.path);
-      const { values, raw } = await extractNamecard(
-        llmConfig,
-        imageBuffer.toString("base64"),
-        req.file.mimetype,
-        fields
-      );
-      namecard = await prisma.namecard.update({
-        where: { id: namecard.id },
-        data: { status: "pending", ocrRaw: { values, raw } as any, ocrError: null },
-      });
-    } catch (ocrErr) {
-      const message =
-        ocrErr instanceof ApiError ? ocrErr.message : "OCR failed unexpectedly";
-      namecard = await prisma.namecard.update({
-        where: { id: namecard.id },
-        data: { status: "error", ocrError: message },
-      });
     }
 
     res.status(201).json({ namecard });
@@ -182,7 +144,7 @@ router.get("/:id/image", async (req, res, next) => {
   }
 });
 
-/** POST /api/namecards/:id/retry — re-run OCR (after fixing settings or a transient error) */
+/** POST /api/namecards/:id/retry — re-enqueue the job for background OCR */
 router.post("/:id/retry", async (req, res, next) => {
   try {
     const userId = req.user!.id;
@@ -196,42 +158,11 @@ router.post("/:id/retry", async (req, res, next) => {
       throw new ApiError(409, "This namecard was already submitted as a contact", "ALREADY_APPROVED");
     }
 
-    await prisma.namecard.update({
+    const updated = await prisma.namecard.update({
       where: { id: nc.id },
-      data: { status: "processing", ocrError: null },
+      data: { status: "queued", ocrError: null },
     });
-
-    try {
-      const llmConfig = await getLlmConfig(userId);
-      if (!llmConfig) {
-        throw new ApiError(
-          400,
-          "LLM is not configured yet. Add your API endpoint, key and model in Settings, then retry.",
-          "LLM_NOT_CONFIGURED"
-        );
-      }
-      const fields = await getFields(userId);
-      const imageBuffer = fs.readFileSync(path.join(config.uploadDir, nc.filePath));
-      const { values, raw } = await extractNamecard(
-        llmConfig,
-        imageBuffer.toString("base64"),
-        nc.mimeType,
-        fields
-      );
-      const updated = await prisma.namecard.update({
-        where: { id: nc.id },
-        data: { status: "pending", ocrRaw: { values, raw } as any, ocrError: null },
-      });
-      res.json({ namecard: updated });
-    } catch (ocrErr) {
-      const message =
-        ocrErr instanceof ApiError ? ocrErr.message : "OCR failed unexpectedly";
-      const updated = await prisma.namecard.update({
-        where: { id: nc.id },
-        data: { status: "error", ocrError: message },
-      });
-      res.status(502).json({ namecard: updated });
-    }
+    res.json({ namecard: updated });
   } catch (err) {
     next(err);
   }

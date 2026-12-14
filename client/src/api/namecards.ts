@@ -19,6 +19,10 @@ export async function pendingCount() {
   return api.get<{ count: number }>("/namecards/count?status=pending");
 }
 
+export async function namecardStatusCount(status: NamecardStatus) {
+  return api.get<{ count: number }>(`/namecards/count?status=${status}`);
+}
+
 export async function retryNamecard(id: string) {
   return api.post<{ namecard: Namecard }>(`/namecards/${id}/retry`);
 }

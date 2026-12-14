@@ -3,8 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSettings } from "../api/settings";
-import { importNamecard } from "../api/namecards";
-import { ApiError } from "../api/client";
+import { importNamecard, namecardStatusCount } from "../api/namecards";
 import { useToast } from "../context/ToastContext";
 import { compressImage } from "../lib/fields";
 import CameraModal from "../components/CameraModal";
@@ -32,48 +31,51 @@ export default function Import() {
   const s = settingsData?.settings;
   const llmConfigured = !!(s?.llmBaseUrl && s?.hasApiKey && s?.llmModel);
 
+  // Live view of the server-side OCR queue; keeps updating while the
+  // worker chews through a batch, even after this page was reloaded.
+  const { data: queueCounts } = useQuery({
+    queryKey: ["namecard-queue-counts"],
+    queryFn: async () => {
+      const [q, p] = await Promise.all([
+        namecardStatusCount("queued"),
+        namecardStatusCount("processing"),
+      ]);
+      return { queued: q.count, processing: p.count };
+    },
+    refetchInterval: (query) => {
+      const d = query.state.data;
+      return d && d.queued + d.processing > 0 ? 2500 : 10_000;
+    },
+  });
+  const inFlight = (queueCounts?.queued ?? 0) + (queueCounts?.processing ?? 0);
+
   async function handleBlobs(items: PendingBlob[]) {
     if (items.length === 0) return;
     setProgress({ total: items.length, done: 0 });
     let ok = 0;
     let fail = 0;
-    let notConfigured = false;
 
+    // Uploads only enqueue the job (server responds immediately);
+    // OCR runs in a background worker, so closing this page mid-batch
+    // never interrupts photos that were already uploaded.
     for (const { blob, name } of items) {
       try {
         const compressed = await compressImage(blob);
-        const { namecard } = await importNamecard(compressed, name);
-        if (namecard.status === "pending") {
-          ok += 1;
-        } else {
-          fail += 1;
-          if (namecard.status === "error") {
-            // detect the "not configured" case by re-checking settings is enough
-          }
-        }
-      } catch (err) {
+        await importNamecard(compressed, name);
+        ok += 1;
+      } catch {
         fail += 1;
-        if (err instanceof ApiError && err.code === "LLM_NOT_CONFIGURED") {
-          notConfigured = true;
-        }
       }
       setProgress((p) => (p ? { ...p, done: p.done + 1 } : p));
     }
 
     setProgress(null);
-    if (!llmConfigured || notConfigured) {
-      toast.error(t("import.llmNotConfigured"));
-    } else if (ok > 0) {
-      toast.success(
-        ok > 1 ? `${t("import.queuedForReview")} ×${ok}` : t("import.queuedForReview")
-      );
-    }
-    if (fail > 0 && llmConfigured && !notConfigured) {
-      toast.error(t("import.ocrError"));
-    }
+    if (ok > 0) toast.success(t("import.uploadedQueued", { n: ok }));
+    if (fail > 0) toast.error(t("import.uploadFailed", { n: fail }));
 
     queryClient.invalidateQueries({ queryKey: ["namecards"] });
     queryClient.invalidateQueries({ queryKey: ["namecard-count"] });
+    queryClient.invalidateQueries({ queryKey: ["namecard-queue-counts"] });
   }
 
   function handleFiles(files: FileList | File[]) {
@@ -126,6 +128,22 @@ export default function Import() {
             className="shrink-0 rounded-lg bg-amber-600 px-3.5 py-2 text-center text-sm font-semibold text-white transition-colors hover:bg-amber-700"
           >
             {t("import.goToSettings")}
+          </Link>
+        </div>
+      )}
+
+      {/* Background OCR queue status */}
+      {inFlight > 0 && (
+        <div className="mb-5 flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3">
+          <Spinner className="h-5 w-5 shrink-0 text-sky-600" />
+          <p className="flex-1 text-sm text-sky-800">
+            {t("import.processingNow", {
+              queued: queueCounts?.queued ?? 0,
+              active: queueCounts?.processing ?? 0,
+            })}
+          </p>
+          <Link to="/review" className="shrink-0 text-sm font-medium text-sky-700 hover:underline">
+            {t("import.goToReview")}
           </Link>
         </div>
       )}

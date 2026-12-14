@@ -41,6 +41,7 @@ export interface ContactListResponse {
 }
 
 export type NamecardStatus =
+  | "queued"
   | "processing"
   | "pending"
   | "approved"

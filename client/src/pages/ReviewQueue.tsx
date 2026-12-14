@@ -8,11 +8,12 @@ import { useToast } from "../context/ToastContext";
 import { InboxIcon, Spinner } from "../components/icons";
 import type { Namecard, NamecardStatus } from "../types";
 
-const FILTERS: (NamecardStatus | "all")[] = ["pending", "error", "approved", "all"];
+const FILTERS: (NamecardStatus | "all")[] = ["pending", "queued", "error", "approved", "all"];
 
 function StatusBadge({ status }: { status: NamecardStatus }) {
   const { t } = useTranslation();
   const styles: Record<NamecardStatus, string> = {
+    queued: "bg-indigo-100 text-indigo-700",
     pending: "bg-amber-100 text-amber-700",
     error: "bg-rose-100 text-rose-700",
     approved: "bg-emerald-100 text-emerald-700",
@@ -20,6 +21,7 @@ function StatusBadge({ status }: { status: NamecardStatus }) {
     processing: "bg-sky-100 text-sky-700",
   };
   const labels: Record<NamecardStatus, string> = {
+    queued: t("review.queued"),
     pending: t("review.pending"),
     error: t("review.error"),
     approved: t("review.approved"),
@@ -43,7 +45,7 @@ function QueueCard({ nc }: { nc: Namecard }) {
   const retryMut = useMutation({
     mutationFn: () => retryNamecard(nc.id),
     onSuccess: () => {
-      toast.success(t("review.retryDone"));
+      toast.success(t("review.requeued"));
       queryClient.invalidateQueries({ queryKey: ["namecards"] });
       queryClient.invalidateQueries({ queryKey: ["namecard-count"] });
     },
@@ -55,7 +57,8 @@ function QueueCard({ nc }: { nc: Namecard }) {
 
   const name = nc.ocrRaw?.values?.name || "";
   const company = nc.ocrRaw?.values?.company || "";
-  const clickable = nc.status !== "processing";
+  const busy = nc.status === "processing" || nc.status === "queued";
+  const clickable = !busy;
 
   return (
     <li
@@ -77,7 +80,7 @@ function QueueCard({ nc }: { nc: Namecard }) {
     >
       <div className="flex gap-3 p-3">
         <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-slate-100">
-          {nc.status === "processing" ? (
+          {busy ? (
             <div className="flex h-full items-center justify-center">
               <Spinner className="h-5 w-5 text-sky-500" />
             </div>
@@ -94,7 +97,7 @@ function QueueCard({ nc }: { nc: Namecard }) {
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-slate-900">
-                {name || (nc.status === "processing" ? t("review.processing") : "—")}
+                {name || (busy ? t("review.processing") : "—")}
               </p>
               {company && (
                 <p className="truncate text-xs text-slate-500">{company}</p>
@@ -145,7 +148,10 @@ export default function ReviewQueue() {
   const { data, isLoading } = useQuery({
     queryKey: ["namecards", filter],
     queryFn: () => listNamecards(filter),
-    refetchInterval: 15_000,
+    refetchInterval: (query) =>
+      query.state.data?.items.some((i) => i.status === "queued" || i.status === "processing")
+        ? 3000
+        : 15_000,
   });
 
   const items = data?.items ?? [];
